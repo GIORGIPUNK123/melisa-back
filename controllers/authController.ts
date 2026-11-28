@@ -5,15 +5,19 @@ import { box_keyPair, encodeBase64 } from 'tweetnacl-ts';
 import { randomBytes } from 'crypto';
 import { argon2id, hash } from 'argon2';
 import { AESGCMEncrypt } from '../functions/cryptoFunctions';
-import { sendApiError } from '../functions/apiErrors';
-
-const frontendOrigin = (
-  process.env.FRONTEND_URL || 'https://melisa-phi.vercel.app'
-).replace(/\/+$/, '');
-
-const emailRedirectTo = `${frontendOrigin}/`;
+import {
+  ApiErrorCode,
+  ApiErrorField,
+  sendApiError,
+} from '../functions/apiErrors';
+import { registerUser } from '../services/authService';
 
 export const emailOtpController = async (req: any, res: Response) => {
+  const frontendOrigin = (
+    process.env.FRONTEND_URL || 'https://melisa-phi.vercel.app'
+  ).replace(/\/+$/, '');
+
+  const emailRedirectTo = `${frontendOrigin}/`;
   const { email } = req.body;
 
   try {
@@ -36,112 +40,18 @@ export const emailOtpController = async (req: any, res: Response) => {
 };
 
 export const registerController = async (req: any, res: Response) => {
-  const { email, password, username, nickname } = <
-    {
-      email: string;
-      password: string;
-      username: string;
-      nickname: string;
-    }
-  >req.body;
   try {
-    // Check if user already exists
+    const result = await registerUser(req.body);
 
-    const existingUser = await userExists(supabase, email);
-
-    if (existingUser) {
-      return sendApiError(res, 409, 'EMAIL_TAKEN', 'User already exists', {
-        field: 'email',
-      });
-    }
-    // Create auth user
-    const { data: userData, error: authError } = await supabase.auth.signUp({
-      email: email,
-      password: password,
-      options: {
-        emailRedirectTo,
-      },
-    });
-    if (authError) {
-      throw new Error(authError.message);
-    }
-
-    if (!userData.user) {
+    if (!result.success) {
       return sendApiError(
         res,
-        400,
-        'REGISTRATION_FAILED',
-        'Failed to create user',
-      );
-    }
-
-    const keyPair = box_keyPair();
-    const publicKey = encodeBase64(keyPair.publicKey);
-    const privateKey = encodeBase64(keyPair.secretKey);
-    const salt = randomBytes(16);
-    const iv = randomBytes(12);
-
-    const passwordKey = await hash(password, {
-      type: argon2id,
-      salt: salt, // random salt specific for encryption
-      hashLength: 32, // 32 bytes for AES/ChaCha20 key
-      raw: true, // returns raw bytes suitable for encryption
-    });
-    const passwordKeyArray = new Uint8Array(passwordKey); // convert Buffer -> Uint8Array
-    const ivArray = new Uint8Array(iv); // convert Buffer -> Uint8Array
-
-    const EncryptedPrivateKey = await AESGCMEncrypt(
-      privateKey,
-      passwordKeyArray,
-      ivArray,
-    );
-
-    // Insert into users table (service_role key bypasses RLS)
-    const { error: insertError } = await supabase.from('users').insert({
-      id: userData.user.id,
-      email: email,
-      username: username,
-      nickname: nickname,
-      status: 'offline',
-      encrypted_private_key: EncryptedPrivateKey,
-      public_key: publicKey,
-      iv: iv.toString('base64'),
-      salt: salt.toString('base64'),
-    });
-
-    if (insertError) {
-      console.error('User table error:', insertError);
-
-      if (insertError.code === '23505') {
-        const detail =
-          `${insertError.message} ${insertError.details ?? ''}`.toLowerCase();
-
-        if (detail.includes('username')) {
-          return sendApiError(
-            res,
-            409,
-            'USERNAME_TAKEN',
-            'Username already taken',
-            { field: 'username' },
-          );
-        }
-
-        if (detail.includes('email')) {
-          return sendApiError(
-            res,
-            409,
-            'EMAIL_TAKEN',
-            'Email is already in use',
-            { field: 'email' },
-          );
-        }
-      }
-
-      return sendApiError(
-        res,
-        400,
-        'REGISTRATION_FAILED',
-        insertError.message,
+        result.status,
+        result.code,
+        result.error && result.error,
+        {
+          field: result.field as any,
+        },
       );
     }
 
@@ -161,13 +71,9 @@ export const checkUsernameController = async (req: any, res: Response) => {
     typeof req.query.username === 'string' ? req.query.username.trim() : '';
 
   if (!username) {
-    return sendApiError(
-      res,
-      400,
-      'VALIDATION_ERROR',
-      'Username is required',
-      { field: 'username' },
-    );
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'Username is required', {
+      field: 'username',
+    });
   }
 
   try {

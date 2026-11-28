@@ -12,7 +12,6 @@ export interface PublicProfileT {
   username: string;
   nickname: string;
   avatar_url?: string;
-  status: 'online' | 'offline' | 'away';
   created_at: string;
   updated_at: string;
   public_key?: string;
@@ -33,7 +32,6 @@ export interface FriendT {
   username: string;
   nickname: string;
   avatarUrl?: string;
-  status: 'online' | 'offline' | 'away';
   last_seen_at?: string | null;
   appear_offline?: boolean;
   conversationId?: string | null;

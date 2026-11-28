@@ -5,7 +5,7 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 const router = Router();
 
 const PUBLIC_USER_COLUMNS =
-  'id, username, nickname, avatar_url, status, created_at, updated_at, public_key, last_seen_at, appear_offline';
+  'id, username, nickname, avatar_url, created_at, updated_at, public_key, last_seen_at, appear_offline';
 
 const PRIVATE_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, email, encrypted_private_key, iv, salt`;
 

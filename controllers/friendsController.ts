@@ -129,7 +129,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
         id, 
         receiver_id, 
         created_at,
-        receiver:users!receiver_id(username, nickname, avatar_url, status)
+        receiver:users!receiver_id(username, nickname, avatar_url)
       `,
       )
       .eq('user_id', userId)
@@ -145,7 +145,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
         id, 
         user_id, 
         created_at,
-        sender:users!user_id(username, nickname, avatar_url, status)
+        sender:users!user_id(username, nickname, avatar_url)
       `,
       )
       .eq('receiver_id', userId)
@@ -524,7 +524,6 @@ export const getFriendsListController = async (req: any, res: Response) => {
           username: friendInfo.username,
           nickname: friendInfo.nickname,
           avatarUrl: friendInfo.avatar_url,
-          status: friendInfo.status,
           last_seen_at: friendInfo.last_seen_at,
           appear_offline: friendInfo.appear_offline,
         };

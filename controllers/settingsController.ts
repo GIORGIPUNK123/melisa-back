@@ -164,7 +164,8 @@ export const updateUserSettingsController = async (req: any, res: Response) => {
 
       if (error) {
         if (error.code === '23505') {
-          const detail = `${error.message} ${error.details ?? ''}`.toLowerCase();
+          const detail =
+            `${error.message} ${error.details ?? ''}`.toLowerCase();
 
           if (detail.includes('username')) {
             return sendApiError(
@@ -301,7 +302,9 @@ export const updateUserSettingsController = async (req: any, res: Response) => {
       } catch (error) {
         passwordUpdateError = {
           message:
-            error instanceof Error ? error.message : 'Failed to update password',
+            error instanceof Error
+              ? error.message
+              : 'Failed to update password',
         };
       }
 
@@ -344,7 +347,9 @@ export const updateUserSettingsController = async (req: any, res: Response) => {
     // Get updated user data
     const { data: updatedUser } = await supabase
       .from('users')
-      .select('id,email,username,nickname,avatar_url,status,appear_offline,created_at')
+      .select(
+        'id,email,username,nickname,avatar_url,status,appear_offline,created_at',
+      )
       .eq('id', userId)
       .single();
 
