@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { supabase } from '..';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { avatarPathForUser } from '../functions/avatarPath';
 
 const router = Router();
 
 const PUBLIC_USER_COLUMNS =
-  'id, username, nickname, avatar_url, created_at, updated_at, public_key, last_seen_at, appear_offline';
+  'id, username, nickname, created_at, updated_at, public_key, last_seen_at, appear_offline';
 
 const PRIVATE_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, email, encrypted_private_key, iv, salt`;
 
@@ -29,7 +30,10 @@ router.get(`/:id`, authMiddleware, async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json({ result: data });
+    const user = data as unknown as { id: string } & Record<string, unknown>;
+    res.json({
+      result: { ...user, avatarUrl: avatarPathForUser(user.id) },
+    });
   } catch (error: any) {
     console.error('userInfoRoute error:', error);
     res.status(400).json({ error: error?.message || 'Failed to fetch user' });

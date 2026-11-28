@@ -6,6 +6,7 @@ import {
   getBlockedUserIds,
   usersAreBlocked,
 } from '../functions/blocks';
+import { avatarPathForUser } from '../functions/avatarPath';
 
 export const addFriendController = async (req: any, res: Response) => {
   const { username } = req.body;
@@ -129,7 +130,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
         id, 
         receiver_id, 
         created_at,
-        receiver:users!receiver_id(username, nickname, avatar_url)
+        receiver:users!receiver_id(id, username, nickname)
       `,
       )
       .eq('user_id', userId)
@@ -145,7 +146,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
         id, 
         user_id, 
         created_at,
-        sender:users!user_id(username, nickname, avatar_url)
+        sender:users!user_id(id, username, nickname)
       `,
       )
       .eq('receiver_id', userId)
@@ -167,7 +168,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
       friendshipId: req.id,
       username: req.receiver?.username,
       nickname: req.receiver?.nickname,
-      avatarUrl: req.receiver?.avatar_url,
+      avatarUrl: avatarPathForUser(req.receiver?.id),
       status: req.receiver?.status,
       createdAt: req.created_at,
     }));
@@ -176,7 +177,7 @@ export const getPendingRequestsController = async (req: any, res: Response) => {
       friendshipId: req.id,
       username: req.sender?.username,
       nickname: req.sender?.nickname,
-      avatarUrl: req.sender?.avatar_url,
+      avatarUrl: avatarPathForUser(req.sender?.id),
       status: req.sender?.status,
       createdAt: req.created_at,
     }));
@@ -455,7 +456,7 @@ export const getUserProfileController = async (req: any, res: Response) => {
     const { data: user, error } = await supabase
       .from('users')
       .select(
-        'id, username, nickname, avatar_url, status, appear_offline, last_seen_at, created_at',
+        'id, username, nickname, status, appear_offline, last_seen_at, created_at',
       )
       .eq('username', username)
       .single();
@@ -471,7 +472,9 @@ export const getUserProfileController = async (req: any, res: Response) => {
       }
     }
 
-    res.status(200).send({ user });
+    res.status(200).send({
+      user: { ...user, avatarUrl: avatarPathForUser(user.id) },
+    });
   } catch (err: any) {
     console.error('Get user profile error:', err);
     res.status(500).send({ error: err.message || 'Failed to get profile' });
@@ -523,7 +526,7 @@ export const getFriendsListController = async (req: any, res: Response) => {
           userId: friendInfo.id,
           username: friendInfo.username,
           nickname: friendInfo.nickname,
-          avatarUrl: friendInfo.avatar_url,
+          avatarUrl: avatarPathForUser(friendInfo.id),
           last_seen_at: friendInfo.last_seen_at,
           appear_offline: friendInfo.appear_offline,
         };
@@ -710,13 +713,18 @@ export const getConversationMembersController = async (
     const { data: users, error: usersError } = await supabase
       .from('users')
       .select(
-        'id, username, nickname, avatar_url, status, created_at, public_key',
+        'id, username, nickname, status, created_at, public_key',
       )
       .in('id', memberIds);
 
     if (usersError) throw usersError;
 
-    res.status(200).send({ conversationMembers: users || [] });
+    res.status(200).send({
+      conversationMembers: (users || []).map((user) => ({
+        ...user,
+        avatarUrl: avatarPathForUser(user.id),
+      })),
+    });
   } catch (err: any) {
     console.error('Get conversation members error:', err);
     res
@@ -736,7 +744,7 @@ export const getCurrentUserController = async (req: any, res: Response) => {
     const { data: user, error } = await supabase
       .from('users')
       .select(
-        'id, email, username, nickname, avatar_url, status, created_at, updated_at',
+        'id, email, username, nickname, status, created_at, updated_at',
       )
       .eq('id', userId)
       .single();
@@ -745,7 +753,9 @@ export const getCurrentUserController = async (req: any, res: Response) => {
       return res.status(404).send({ error: 'User not found' });
     }
 
-    res.status(200).send({ user });
+    res.status(200).send({
+      user: { ...user, avatarUrl: avatarPathForUser(user.id) },
+    });
   } catch (err: any) {
     console.error('Get current user error:', err);
     res.status(500).send({ error: err.message || 'Failed to get user' });

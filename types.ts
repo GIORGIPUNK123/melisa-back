@@ -11,7 +11,7 @@ export interface PublicProfileT {
   id: string;
   username: string;
   nickname: string;
-  avatar_url?: string;
+  avatarUrl?: string;
   created_at: string;
   updated_at: string;
   public_key?: string;

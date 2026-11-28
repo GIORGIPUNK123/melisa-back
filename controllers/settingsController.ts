@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { supabase } from '..';
 import { passwordError } from '../functions/passwordPolicy';
 import { sendApiError } from '../functions/apiErrors';
+import { avatarPathForUser } from '../functions/avatarPath';
 
 // Temporarily disabled: email changes only update Supabase Auth and are not
 // synchronized with public.users.email. Re-enable after both are updated
@@ -9,8 +10,7 @@ import { sendApiError } from '../functions/apiErrors';
 const EMAIL_UPDATES_ENABLED = false;
 
 export const updateUserSettingsController = async (req: any, res: Response) => {
-  const { username, nickname, avatarUrl, email, password, appearOffline } =
-    req.body;
+  const { username, nickname, email, password, appearOffline } = req.body;
   const userId = req.user?.id;
 
   if (!userId) {
@@ -134,19 +134,6 @@ export const updateUserSettingsController = async (req: any, res: Response) => {
         );
       }
       updates.nickname = nextNickname;
-    }
-
-    if (avatarUrl !== undefined) {
-      if (avatarUrl !== null && typeof avatarUrl !== 'string') {
-        return sendApiError(
-          res,
-          400,
-          'VALIDATION_ERROR',
-          'Avatar URL must be a string',
-          { field: 'avatarUrl' },
-        );
-      }
-      updates.avatar_url = avatarUrl || null;
     }
 
     if (appearOffline !== undefined) {
@@ -348,14 +335,16 @@ export const updateUserSettingsController = async (req: any, res: Response) => {
     const { data: updatedUser } = await supabase
       .from('users')
       .select(
-        'id,email,username,nickname,avatar_url,status,appear_offline,created_at',
+        'id,email,username,nickname,status,appear_offline,created_at',
       )
       .eq('id', userId)
       .single();
 
     res.status(200).send({
       message: 'Settings updated successfully',
-      user: updatedUser,
+      user: updatedUser
+        ? { ...updatedUser, avatarUrl: avatarPathForUser(updatedUser.id) }
+        : null,
     });
   } catch (err: any) {
     console.error('Update settings error:', err);
